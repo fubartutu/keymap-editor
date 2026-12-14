@@ -20,8 +20,15 @@ export interface Legend {
   holdLayer?: number
   doubleTap?: string
   tapHold?: string
+  /** Third tap onwards: what n taps do, and n taps then held. */
+  moreTaps?: { n: number; tap?: string; hold?: string }[]
   /** Number of taps in a tap dance (2 for a double tap…). */
   taps?: number
+  /**
+   * When the key does nothing on a single tap, the tap count whose action is shown as the
+   * main legend instead (2 for a double-tap-only key, 3 for a triple-tap guard…).
+   */
+  mainTaps?: number
   /** What the key does with Shift (or other modifier) held: a mod-morph. */
   morph?: string
   morphMods?: string
@@ -115,8 +122,21 @@ export function describe(b: Binding, ctx: DescribeCtx): Legend {
     if (!steps && def?.kind === 'tap-dance') return { main: '⋯ ' + def.name, kind: 'special', title: `Tap dance ${def.id}` }
     return describeSimple(b, ctx)
   }
-  const tap = steps.tap ? describeSimple(steps.tap, ctx) : { main: '', kind: 'none' as LegendKind, title: '' }
-  const legend: Legend = { ...tap, title: `Tap: ${tap.title}` }
+  // Nothing on a single tap or hold: show the first tap count that does something as the main legend.
+  // An extra tap count bound to &none does nothing: leave it off the key.
+  const acts = (x: Binding | undefined): x is Binding => !!x && x.behavior !== 'none'
+  let mainTaps: number | undefined
+  let promoted: Binding | undefined
+  if (!steps.tap && !steps.hold) {
+    if (acts(steps.doubleTap)) { mainTaps = 2; promoted = steps.doubleTap }
+    else {
+      const i = steps.moreTaps?.findIndex((t) => acts(t.tap)) ?? -1
+      if (i >= 0) { mainTaps = i + 3; promoted = steps.moreTaps![i].tap }
+    }
+  }
+  const tap = steps.tap ? describeSimple(steps.tap, ctx) : promoted ? describeSimple(promoted, ctx) : { main: '', kind: 'none' as LegendKind, title: '' }
+  const legend: Legend = { ...tap, title: steps.tap ? `Tap: ${tap.title}` : 'Tap: nothing' }
+  if (mainTaps) legend.mainTaps = mainTaps
   if (steps.hold) {
     const h = describeSimple(steps.hold, ctx)
     legend.hold = (h.mods ?? '') + h.main
@@ -126,7 +146,7 @@ export function describe(b: Binding, ctx: DescribeCtx): Legend {
   }
   if (steps.doubleTap) {
     const d = describeSimple(steps.doubleTap, ctx)
-    legend.doubleTap = (d.mods ?? '') + d.main
+    if (mainTaps !== 2 && acts(steps.doubleTap)) legend.doubleTap = (d.mods ?? '') + d.main
     legend.title += `\nDouble tap: ${d.title}`
   }
   // Tap then hold repeating the tap (quick-tap-ms) isn't a second action: keep it off the legend.
@@ -138,8 +158,11 @@ export function describe(b: Binding, ctx: DescribeCtx): Legend {
   }
   steps.moreTaps?.forEach((t, i) => {
     const n = i + 3
+    const short = (x: Binding) => { const d = describeSimple(x, ctx); return (d.mods ?? '') + d.main }
     if (t.tap) legend.title += `\n${n} taps: ${describeSimple(t.tap, ctx).title}`
     if (t.hold) legend.title += `\n${n} taps then hold: ${describeSimple(t.hold, ctx).title}`
+    const entry = { n, tap: acts(t.tap) && mainTaps !== n ? short(t.tap) : undefined, hold: acts(t.hold) ? short(t.hold) : undefined }
+    if (entry.tap || entry.hold) (legend.moreTaps ??= []).push(entry)
   })
   if (steps.doubleTap || (steps.tapHold && !repeats) || steps.moreTaps?.length) legend.taps = 2 + (steps.moreTaps?.length ?? 0)
   if (steps.morph) {

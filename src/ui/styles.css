@@ -19,6 +19,9 @@
   --key-edge: #d7dce5;
   --key-shadow: 0 1px 0 #c9cfda, 0 2px 4px rgba(16, 24, 40, 0.06);
   --key-hold: #2563eb;
+  --key-dtap: #15803d;
+  --key-taphold: #7c3aed;
+  --key-ntap: #c2410c;
   --mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
   --radius: 10px;
   color-scheme: light;
@@ -45,6 +48,9 @@
     --key-edge: #323b4c;
     --key-shadow: 0 1px 0 #0b0e13, 0 2px 6px rgba(0, 0, 0, 0.35);
     --key-hold: #7ea4ff;
+    --key-dtap: #4ade80;
+    --key-taphold: #c4a5ff;
+    --key-ntap: #fb923c;
     color-scheme: dark;
   }
 }
@@ -147,6 +153,17 @@ pre.code { margin: 0; padding: 14px 16px; background: var(--panel-2); border-rad
 .key .main { font-weight: 560; line-height: 1.1; word-break: break-word; }
 .key .mods { font-size: 9.5px; color: var(--muted); line-height: 1; margin-bottom: 1px; }
 .key .hold { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 9.5px; font-weight: 600; color: var(--key-hold); line-height: 1.05; padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key .taps { position: absolute; top: 2px; right: 4px; max-width: 72%; display: flex; flex-direction: column; align-items: flex-end; font-size: 9px; font-weight: 600; line-height: 1.1; }
+.key .taps > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key .layer-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; vertical-align: 1px; }
+.t-hold { color: var(--key-hold); }
+.t-dtap, .key .main.t-dtap, .key .mods.t-dtap { color: var(--key-dtap); }
+.t-taphold { color: var(--key-taphold); }
+.t-ntap, .key .main.t-ntap, .key .mods.t-ntap { color: var(--key-ntap); }
+.key .mods.t-dtap, .key .mods.t-ntap { font-weight: 600; }
+.board-legend .text-legend::before { display: none; }
+.board-legend .text-legend b { font-weight: 600; }
+.key.combo-on .taps span, .key.combo-on .hold span { color: #fff; }
 .key .badge { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--muted); font-weight: 600; }
 .key .custom { position: absolute; top: 2px; left: 4px; font-size: 9px; color: var(--faint); }
 .key .pos { position: absolute; top: 2px; left: 4px; font-size: 9px; color: var(--faint); font-variant-numeric: tabular-nums; }

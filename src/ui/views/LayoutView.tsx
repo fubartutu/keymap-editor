@@ -156,14 +156,26 @@ export function LayoutView({ ctx, store, layer, setLayer, selected, setSelected,
               content: (
                 <>
                   {showPos && <span className="pos">{i}</span>}
-                  {lg.adaptive && <span className="badge" style={{ right: lg.taps ? 18 : 4 }} title="Adaptive key: depends on the previous key">⟳</span>}
-                  {lg.taps && <span className="badge" title={`Tap dance: ${lg.taps} taps`}>{lg.taps}×</span>}
+                  {lg.adaptive && <span className="badge" title="Adaptive key: depends on the previous key">⟳</span>}
+                  {(lg.doubleTap || lg.moreTaps?.length) && (
+                    <span className="taps" style={{ ...(lg.adaptive ? { top: 13 } : {}), ...(lg.morph && !showPos ? { maxWidth: "45%" } : {}) }}>
+                      {lg.doubleTap && <span className="t-dtap" title={`Double tap: ${lg.doubleTap}`}>2× {lg.doubleTap}</span>}
+                      {lg.moreTaps?.map((t) => (
+                        <span key={t.n} className="t-ntap" title={[t.tap && `${t.n} taps: ${t.tap}`, t.hold && `${t.n} taps then hold: ${t.hold}`].filter(Boolean).join('\n')}>
+                          {t.n}× {t.tap}{t.hold && <span className="t-taphold">{t.tap ? ' · ' : ''}{t.hold}</span>}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   {lg.morph && !showPos && <span className="shifted" title={`With ${lg.morphMods}: ${lg.morph}`}>{lg.morph}</span>}
-                  {lg.mods && !ghost && <span className="mods">{lg.mods.replace(/\+$/, '')}</span>}
-                  <span className="main" style={{ opacity: ghost ? 0.5 : 1, fontSize: main.length > 9 ? 10 : main.length > 5 ? 11 : undefined }}>{main}</span>
+                  {lg.mainTaps && !ghost && <span className={`mods ${lg.mainTaps === 2 ? 't-dtap' : 't-ntap'}`}>{lg.mainTaps}× tap{lg.mods ? ' · ' + lg.mods.replace(/\+$/, '') : ''}</span>}
+                  {lg.mods && !lg.mainTaps && !ghost && <span className="mods">{lg.mods.replace(/\+$/, '')}</span>}
+                  <span className={`main ${lg.mainTaps === 2 ? 't-dtap' : lg.mainTaps ? 't-ntap' : ''}`} style={{ opacity: ghost ? 0.5 : 1, fontSize: main.length > 9 ? 10 : main.length > 5 ? 11 : undefined }}>{main}</span>
                   {(lg.hold || lg.tapHold) && (
-                    <span className="hold" style={lg.holdLayer !== undefined ? { color: color(lg.holdLayer) } : undefined}>
-                      {lg.hold}{lg.tapHold ? ` · ${lg.tapHold}` : ''}
+                    <span className="hold">
+                      {lg.hold && <span className="t-hold" title={`Hold: ${lg.hold}`}>{lg.holdLayer !== undefined && <span className="layer-dot" style={{ background: color(lg.holdLayer) }} />}{lg.hold}</span>}
+                      {lg.hold && lg.tapHold && ' · '}
+                      {lg.tapHold && <span className="t-taphold" title={`Tap then hold: ${lg.tapHold}`}>{lg.tapHold}</span>}
                     </span>
                   )}
                 </>
@@ -178,6 +190,7 @@ export function LayoutView({ ctx, store, layer, setLayer, selected, setSelected,
           <span style={{ ['--sw' as string]: 'color-mix(in srgb, var(--key) 85%, #6366f1)' }}>bluetooth</span>
           <span style={{ ['--sw' as string]: 'color-mix(in srgb, var(--key) 85%, #eab308)' }}>macro</span>
           <span style={{ ['--sw' as string]: 'transparent' }}>transparent</span>
+          <span className="text-legend">Text: tap · <b className="t-hold">hold</b> · <b className="t-dtap">2× double tap</b> · <b className="t-taphold">tap then hold</b> · <b className="t-ntap">3× triple tap</b></span>
           <span className="faint">Click a key to edit · Shift-click to select several · drag to swap · Del clears · Ctrl+C / Ctrl+V</span>
         </div>
       </div>

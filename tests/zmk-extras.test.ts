@@ -168,3 +168,26 @@ describe('tap then hold repeats the tap (quick-tap-ms, not a tap dance)', () => 
     expect(b.behavior).toMatch(/^td_/)
   })
 })
+
+describe('legends for multi-tap keys', () => {
+  it('shows the action of a key that only acts on a double or triple tap', async () => {
+    const { describe: describeKey } = await import('../src/core/describe.ts')
+    const { buildRegistry } = await import('../src/core/behaviors.ts')
+    const { getLayers } = await import('../src/core/keymap.ts')
+    const f = parseDts(printDts(base()).replace('behaviors {', `behaviors {
+        td3: td3 { compatible = "zmk,behavior-tap-dance"; #binding-cells = <0>; bindings = <&none>, <&none>, <&kp C>; };
+        td2: td2 { compatible = "zmk,behavior-tap-dance"; #binding-cells = <0>; bindings = <&none>, <&kp B>, <&kp C>; };
+        tdx: tdx { compatible = "zmk,behavior-tap-dance"; #binding-cells = <0>; bindings = <&kp A>, <&kp B>, <&kp C>; };`))
+    const ctx = { file: f, reg: buildRegistry(f), layers: getLayers(f), defines: new Map(), os: 'linux' as const }
+    const three = describeKey({ behavior: 'td3', params: [] }, ctx)
+    expect(three).toMatchObject({ main: 'C', mainTaps: 3, kind: 'key' })
+    expect(three.moreTaps).toBeUndefined()
+    const two = describeKey({ behavior: 'td2', params: [] }, ctx)
+    expect(two).toMatchObject({ main: 'B', mainTaps: 2 })
+    expect(two.doubleTap).toBeUndefined()
+    expect(two.moreTaps).toEqual([{ n: 3, tap: 'C', hold: undefined }])
+    const all = describeKey({ behavior: 'tdx', params: [] }, ctx)
+    expect(all).toMatchObject({ main: 'A', doubleTap: 'B', moreTaps: [{ n: 3, tap: 'C', hold: undefined }] })
+    expect(all.mainTaps).toBeUndefined()
+  })
+})
